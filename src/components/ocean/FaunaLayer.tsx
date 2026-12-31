@@ -84,20 +84,24 @@ export function FaunaLayer({ section }: { section: SectionId }) {
   const creatures = sceneFauna[section];
   return (
     <div className="fauna-layer">
-      {creatures.map((creature, index) => (
-        <div
-          key={`${section}-${creature.kind}-${index}`}
-          className={`creature creature-${creature.kind}${creature.reverse ? ' moving-reverse' : ''}`}
-          style={{
-            top: creature.top,
-            width: creature.width,
-            '--swim-delay': creature.delay,
-            '--swim-duration': creature.duration,
-          } as CSSProperties}
-        >
-          <img className="creature-image" src={artwork[creature.kind]} alt="" draggable={false} />
-        </div>
-      ))}
+      {creatures.map((creature, index) => {
+        const durationSeconds = Number.parseFloat(creature.duration) * 0.45;
+
+        return (
+          <div
+            key={`${section}-${creature.kind}-${index}`}
+            className={`creature creature-${creature.kind}${creature.reverse ? ' moving-reverse' : ''}`}
+            style={{
+              top: creature.top,
+              width: creature.width,
+              '--swim-delay': creature.delay,
+              '--swim-duration': `${durationSeconds}s`,
+            } as CSSProperties}
+          >
+            <img className="creature-image" src={artwork[creature.kind]} alt="" draggable={false} />
+          </div>
+        );
+      })}
     </div>
   );
 }

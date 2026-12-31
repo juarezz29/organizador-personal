@@ -22,7 +22,7 @@ function App() {
       <AppSidebar activeSection={activeSection} mobileOpen={mobileMenuOpen} onNavigate={navigateTo} onClose={() => setMobileMenuOpen(false)} />
       <div className="app-main">
         <AppHeader onMenuClick={() => setMobileMenuOpen(true)} />
-        <main className="page-content" key={activeSection}><SectionView section={currentSection} /></main>
+        <main className="page-content" key={activeSection}><SectionView section={currentSection} onNavigate={navigateTo} /></main>
         <footer className="app-footer">Ocean Flow <span>·</span> Encuentra tu ritmo bajo la superficie</footer>
       </div>
       </div>

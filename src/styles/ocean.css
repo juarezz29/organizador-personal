@@ -61,7 +61,7 @@
 .fauna-layer { overflow: hidden; }
 .creature { position: absolute; left: -23vw; width: clamp(55px, 9vw, 140px); color: rgba(100, 220, 230, .29); opacity: 0; animation-name: fauna-enter, swim-across; animation-duration: 1.8s, var(--swim-duration, 85s); animation-delay: 0s, var(--swim-delay, -20s); animation-timing-function: ease-out, linear; animation-iteration-count: 1, infinite; animation-fill-mode: both, none; }
 .creature.moving-reverse { left: auto; right: -23vw; animation-name: fauna-enter, swim-across-reverse; }
-.creature-image { display: block; width: 100%; height: auto; object-fit: contain; user-select: none; -webkit-user-drag: none; filter: drop-shadow(0 7px 11px rgba(0, 11, 28, .42)) drop-shadow(0 0 8px rgba(50, 201, 220, .12)); animation: animal-drift 7.5s ease-in-out infinite; }
+.creature-image { display: block; width: 100%; height: auto; object-fit: contain; user-select: none; -webkit-user-drag: none; will-change: transform; filter: drop-shadow(0 7px 11px rgba(0, 11, 28, .42)) drop-shadow(0 0 8px rgba(50, 201, 220, .12)); animation: animal-drift 4.8s ease-in-out infinite; }
 .moving-reverse .creature-image { scale: -1 1; }
 .creature-ray .creature-image { animation-duration: 8.5s; }
 .creature-whale .creature-image { animation-duration: 10s; }
@@ -85,8 +85,8 @@
 @keyframes fauna-enter { from { opacity: 0; } to { opacity: 1; } }
 @keyframes swim-across { 0% { transform: translate3d(-5vw, 0, 0) scale(var(--creature-scale, 1)); opacity: 0; } 7% { opacity: .76; } 24% { transform: translate3d(22vw, -13px, 0) scale(var(--creature-scale, 1)); } 48% { transform: translate3d(55vw, 4px, 0) scale(var(--creature-scale, 1)); opacity: .76; } 74% { transform: translate3d(91vw, -10px, 0) scale(var(--creature-scale, 1)); } 94% { opacity: .62; } 100% { transform: translate3d(130vw, 5px, 0) scale(var(--creature-scale, 1)); opacity: 0; } }
 @keyframes swim-across-reverse { 0% { transform: translate3d(5vw, 0, 0) scale(var(--creature-scale, 1)); opacity: 0; } 7% { opacity: .76; } 25% { transform: translate3d(-24vw, 10px, 0) scale(var(--creature-scale, 1)); } 51% { transform: translate3d(-58vw, -7px, 0) scale(var(--creature-scale, 1)); opacity: .76; } 77% { transform: translate3d(-94vw, 12px, 0) scale(var(--creature-scale, 1)); } 94% { opacity: .62; } 100% { transform: translate3d(-130vw, -4px, 0) scale(var(--creature-scale, 1)); opacity: 0; } }
-@keyframes animal-drift { 0%, 100% { transform: translate3d(0, -4px, 0) rotate(-1deg); } 50% { transform: translate3d(0, 4px, 0) rotate(1deg); } }
-@keyframes jelly-drift { 0%, 100% { transform: translate3d(0, -5px, 0) scaleY(1); } 42% { transform: translate3d(0, 3px, 0) scaleY(.96); } 68% { transform: translate3d(0, 6px, 0) scaleY(1.035); } }
+@keyframes animal-drift { 0%, 100% { transform: translate3d(0, -10px, 0) rotate(-2deg); } 50% { transform: translate3d(0, 11px, 0) rotate(2deg); } }
+@keyframes jelly-drift { 0%, 100% { transform: translate3d(0, -13px, 0) scaleY(1); } 42% { transform: translate3d(0, 8px, 0) scaleY(.94); } 68% { transform: translate3d(0, 14px, 0) scaleY(1.045); } }
 
 @media (max-width: 700px) {
   .sun-rays { height: 55vh; opacity: .38; }
