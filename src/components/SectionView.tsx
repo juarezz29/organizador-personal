@@ -1,17 +1,19 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { ArrowUpRight, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, Pause, Play, RotateCcw, Target } from 'lucide-react';
+import { ArrowUpRight, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, Pause, Pencil, Play, Plus, RotateCcw, Target, Trash2, X } from 'lucide-react';
 import type { NavigationItem, SectionId } from '../data/navigation';
 
 type SectionViewProps = { section: NavigationItem; onNavigate: (section: SectionId) => void };
 
-const habitDefinitions = [
-  { name: 'Leer 10 páginas', icon: '▤', color: 'sage' },
-  { name: 'Moverme 30 minutos', icon: '↔', color: 'sage' },
-  { name: 'Cuidado personal', icon: '✦', color: 'peach' },
-  { name: 'Sin teléfono primera hora', icon: '◔', color: 'lavender' },
-  { name: 'Beber 8 vasos', icon: '◊', color: 'blue' },
+const defaultHabitDefinitions = [
+  { id: 'read', name: 'Leer 10 páginas', icon: '▤', color: 'sage' },
+  { id: 'move', name: 'Moverme 30 minutos', icon: '↔', color: 'sage' },
+  { id: 'care', name: 'Cuidado personal', icon: '✦', color: 'peach' },
+  { id: 'phone', name: 'Sin teléfono primera hora', icon: '◔', color: 'lavender' },
+  { id: 'water', name: 'Beber 8 vasos', icon: '◊', color: 'blue' },
 ];
+
+const habitIcons = ['▤', '↔', '✦', '◔', '◊', '♥', '★', '☀', '●', '✓'];
 
 const dashboardCards = [
   { label: 'Mi calendario', hint: 'Tu tiempo, con otra perspectiva.' },
@@ -41,7 +43,52 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
   const today = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
   const [tasks, setTasks] = useState([false, true, false]);
   const [habitDone, setHabitDone] = useState(true);
+  const [habitDefinitions, setHabitDefinitions] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ocean-flow-habits') ?? 'null');
+      if (!Array.isArray(saved)) return defaultHabitDefinitions;
+      return saved.map((habit, index) => ({
+        id: typeof habit.id === 'string' && habit.id ? habit.id : `habit-${index}-${habit.name}`,
+        name: typeof habit.name === 'string' ? habit.name : `Hábito ${index + 1}`,
+        icon: typeof habit.icon === 'string' ? habit.icon : '✦',
+        color: typeof habit.color === 'string' ? habit.color : 'sage',
+      }));
+    } catch {
+      return defaultHabitDefinitions;
+    }
+  });
+  const [editingHabitId, setEditingHabitId] = useState<string | null>(null);
+  const [habitDraftName, setHabitDraftName] = useState('');
+  const [habitDraftIcon, setHabitDraftIcon] = useState('✦');
+  const [addingHabit, setAddingHabit] = useState(false);
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-habits', JSON.stringify(habitDefinitions));
+  }, [habitDefinitions]);
+  const editHabit = (habit: { id: string; name: string; icon: string }) => {
+    setEditingHabitId(habit.id);
+    setHabitDraftName(habit.name);
+    setHabitDraftIcon(habit.icon);
+  };
+  const saveHabitName = () => {
+    const name = habitDraftName.trim();
+    if (!name) return;
+    if (editingHabitId) {
+      setHabitDefinitions((current) => current.map((habit) => habit.id === editingHabitId ? { ...habit, name, icon: habitDraftIcon } : habit));
+      setEditingHabitId(null);
+    } else {
+      setHabitDefinitions((current) => [...current, { id: `habit-${Date.now()}`, name, icon: habitDraftIcon, color: 'sage' }]);
+      setAddingHabit(false);
+    }
+    setHabitDraftName('');
+    setHabitDraftIcon('✦');
+  };
+  const deleteHabit = (habitId: string) => {
+    setHabitDefinitions((current) => current.filter((habit) => habit.id !== habitId));
+  };
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState<string | null>(null);
+  const [draftCalendarNote, setDraftCalendarNote] = useState('');
+  const [draftCalendarColor, setDraftCalendarColor] = useState('');
   const [pomodoroMinutes, setPomodoroMinutes] = useState(() => {
     const saved = Number(localStorage.getItem('ocean-flow-pomodoro-minutes'));
     return saved > 0 ? saved : 25;
@@ -145,6 +192,22 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
   const noteWordCount = monthNoteEntries.reduce((total, entry) => total + entry.note.trim().split(/\s+/).filter(Boolean).length, 0);
   const noteCharacterCount = monthNoteEntries.reduce((total, entry) => total + entry.note.length, 0);
   const noteCoverage = Math.round((monthNoteEntries.filter((entry) => entry.note.trim()).length / calendar.days) * 100);
+  const openCalendarDay = (noteKey: string) => {
+    setSelectedCalendarDay(noteKey);
+    setDraftCalendarNote(calendarNotes[noteKey] ?? '');
+    setDraftCalendarColor(calendarDayColors[noteKey] ?? '');
+  };
+  const saveCalendarDay = () => {
+    if (!selectedCalendarDay) return;
+    setCalendarNotes((current) => ({ ...current, [selectedCalendarDay]: draftCalendarNote }));
+    setCalendarDayColors((current) => {
+      const next = { ...current };
+      if (draftCalendarColor) next[selectedCalendarDay] = draftCalendarColor;
+      else delete next[selectedCalendarDay];
+      return next;
+    });
+    setSelectedCalendarDay(null);
+  };
 
   return (
     <>
@@ -180,38 +243,52 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
             {Array.from({ length: calendar.days }, (_, index) => index + 1).map((day) => {
               const noteKey = `${trackerKey}-${day}`;
               const isToday = calendar.year === realToday.getFullYear() && calendar.month === realToday.getMonth() && day === realToday.getDate();
+              const selected = selectedCalendarDay === noteKey;
               return (
-                <div
-                  className={`calendar-day${isToday ? ' today' : ''}${calendarNotes[noteKey]?.trim() ? ' has-note' : ''}${calendarDayColors[noteKey] ? ' colored-day' : ''}`}
+                <button
+                  type="button"
+                  className={`calendar-day calendar-day-button${isToday ? ' today' : ''}${calendarNotes[noteKey]?.trim() ? ' has-note' : ''}${calendarDayColors[noteKey] ? ' colored-day' : ''}${selected ? ' selected-day' : ''}`}
                   style={calendarDayColors[noteKey] ? { '--day-color': calendarDayColors[noteKey] } as CSSProperties : undefined}
                   key={day}
+                  onClick={() => openCalendarDay(noteKey)}
+                  aria-label={`Abrir notas del día ${day} de ${monthName}`}
                 >
-                  <label htmlFor={`calendar-note-${noteKey}`}><strong>{day}</strong>{isToday && <span>Hoy</span>}</label>
-                  <textarea
-                    id={`calendar-note-${noteKey}`}
-                    value={calendarNotes[noteKey] ?? ''}
-                    onChange={(event) => setCalendarNotes((current) => ({ ...current, [noteKey]: event.target.value }))}
-                    placeholder="Escribe una nota..."
-                    aria-label={`Notas del día ${day} de ${monthName}`}
-                  />
-                  <div className="calendar-color-picker" aria-label={`Color del día ${day}`}>
-                    {calendarColors.map((color) => (
-                      <button
-                        type="button"
-                        key={color.id}
-                        className={calendarDayColors[noteKey] === color.value ? 'selected' : ''}
-                        style={{ backgroundColor: color.value }}
-                        aria-label={`Poner el día ${day} en color ${color.label}`}
-                        aria-pressed={calendarDayColors[noteKey] === color.value}
-                        onClick={() => setCalendarDayColors((current) => ({ ...current, [noteKey]: color.value }))}
-                      />
-                    ))}
-                  </div>
-                </div>
+                  <span className="calendar-day-number"><strong>{day}</strong>{isToday && <span>Hoy</span>}</span>
+                  {calendarNotes[noteKey]?.trim() ? <span className="calendar-note-preview">{calendarNotes[noteKey]}</span> : <span className="calendar-empty-preview">Sin notas</span>}
+                  {calendarDayColors[noteKey] && <span className="calendar-day-color" style={{ backgroundColor: calendarDayColors[noteKey] }} />}
+                </button>
               );
             })}
           </div>
-          <p className="calendar-help">Escribe directamente dentro de cualquier día. Las notas se guardan automáticamente.</p>
+          <p className="calendar-help">Toca un día para abrir sus notas y elegir un color. Pulsa Guardar para confirmar los cambios.</p>
+          {selectedCalendarDay && (() => {
+            const selectedDay = Number(selectedCalendarDay.split('-').at(-1));
+            return (
+              <div className="calendar-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedCalendarDay(null); }}>
+                <section className="calendar-editor" role="dialog" aria-modal="true" aria-labelledby="calendar-editor-title">
+                  <div className="calendar-editor-heading">
+                    <div><p className="eyebrow">NOTAS DEL DIA</p><h2 id="calendar-editor-title">{selectedDay} de {monthName}</h2></div>
+                    <button type="button" aria-label="Cerrar editor" onClick={() => setSelectedCalendarDay(null)}><X size={18} /></button>
+                  </div>
+                  <label className="calendar-editor-label" htmlFor="calendar-editor-note">Escribe lo que quieres recordar</label>
+                  <textarea id="calendar-editor-note" value={draftCalendarNote} onChange={(event) => setDraftCalendarNote(event.target.value)} placeholder="Ejemplo: Cumpleaños de mamá, reunión..." autoFocus />
+                  <div className="calendar-editor-color">
+                    <span>Elige un color para este día</span>
+                    <div>
+                      {calendarColors.map((color) => (
+                        <button type="button" key={color.id} className={draftCalendarColor === color.value ? 'selected' : ''} style={{ backgroundColor: color.value }} aria-label={`Usar color ${color.label}`} aria-pressed={draftCalendarColor === color.value} onClick={() => setDraftCalendarColor(color.value)} />
+                      ))}
+                      <button type="button" className={`clear-color${!draftCalendarColor ? ' selected' : ''}`} aria-label="Quitar color" aria-pressed={!draftCalendarColor} onClick={() => setDraftCalendarColor('')}>Sin color</button>
+                    </div>
+                  </div>
+                  <div className="calendar-editor-actions">
+                    <button type="button" onClick={() => setSelectedCalendarDay(null)}>Cancelar</button>
+                    <button type="button" onClick={saveCalendarDay}>Guardar</button>
+                  </div>
+                </section>
+              </div>
+            );
+          })()}
           <div className="calendar-metrics" aria-label="Métricas del mes">
             <article className="dashboard-panel metric-card"><p className="eyebrow">DÍAS CON NOTAS</p><strong>{monthNoteEntries.filter((entry) => entry.note.trim()).length}</strong><span>de {calendar.days} días</span><div className="metric-progress"><i style={{ width: `${noteCoverage}%` }} /></div></article>
             <article className="dashboard-panel metric-card"><p className="eyebrow">PALABRAS ESCRITAS</p><strong>{noteWordCount}</strong><span>{noteCharacterCount} caracteres</span></article>
@@ -233,12 +310,30 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
         </section>
       ) : section.id === 'habitos' ? (
         <section className="habit-tracker-page" aria-label="Seguimiento de hábitos">
+          <div className="habit-editor-toolbar">
+            <div><p className="eyebrow">PERSONALIZA TU RUTINA</p><h2>Tus hábitos</h2></div>
+            <button type="button" onClick={() => { setAddingHabit(true); setEditingHabitId(null); setHabitDraftName(''); setHabitDraftIcon('✦'); }}><Plus size={15} />Nuevo hábito</button>
+          </div>
+          {(addingHabit || editingHabitId) && (
+            <div className="habit-name-editor">
+              <input value={habitDraftName} onChange={(event) => setHabitDraftName(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') saveHabitName(); if (event.key === 'Escape') { setAddingHabit(false); setEditingHabitId(null); } }} placeholder="Nombre del hábito" aria-label="Nombre del hábito" autoFocus />
+              <div className="habit-icon-picker" aria-label="Elegir icono del hábito">
+                {habitIcons.map((icon) => <button type="button" key={icon} className={habitDraftIcon === icon ? 'selected' : ''} onClick={() => setHabitDraftIcon(icon)} aria-label={`Usar icono ${icon}`} aria-pressed={habitDraftIcon === icon}>{icon}</button>)}
+              </div>
+              <button type="button" onClick={saveHabitName}>Guardar</button>
+              <button type="button" onClick={() => { setAddingHabit(false); setEditingHabitId(null); setHabitDraftName(''); }} aria-label="Cancelar edición"><X size={15} /></button>
+            </div>
+          )}
           <div className="tracker-summary">
             {habitDefinitions.map((habit, index) => (
               <article className={`tracker-summary-card tracker-${habit.color}`} key={habit.name}>
                 <span>{habit.icon}</span>
                 <strong>{habit.name}</strong>
                 <div><b>{completedByHabit[index]}</b><small> de {calendar.days} días</small></div>
+                <div className="habit-summary-actions">
+                  <button type="button" onClick={() => editHabit(habit)} aria-label={`Editar ${habit.name}`}><Pencil size={12} /></button>
+                  <button type="button" onClick={() => deleteHabit(habit.id)} aria-label={`Eliminar ${habit.name}`}><Trash2 size={12} /></button>
+                </div>
               </article>
             ))}
           </div>
@@ -260,7 +355,7 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
               ))}
               {habitDefinitions.map((habit, habitIndex) => (
                 <div className="tracker-row" key={habit.name}>
-                  <div className={`tracker-habit-label tracker-${habit.color}`}><span>{habit.icon}</span><strong>{habit.name}</strong></div>
+                  <div className={`tracker-habit-label tracker-${habit.color}`}><span>{habit.icon}</span><strong>{habit.name}</strong><button type="button" onClick={() => editHabit(habit)} aria-label={`Editar ${habit.name}`}><Pencil size={11} /></button></div>
                   {Array.from({ length: calendar.days }, (_, index) => index + 1).map((day) => {
                     const checked = Boolean(habitChecks[`${trackerKey}-${habitIndex}-${day}`]);
                     return (
