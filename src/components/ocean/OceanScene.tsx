@@ -8,14 +8,12 @@ export type OceanMood = 'surface' | 'current' | 'quiet' | 'reef' | 'deep';
 const moodBySection: Record<SectionId, OceanMood> = {
   inicio: 'surface',
   calendario: 'surface',
-  tareas: 'current',
   habitos: 'reef',
   finanzas: 'deep',
   estudios: 'current',
   proyectos: 'reef',
   journal: 'quiet',
   comidas: 'reef',
-  viajes: 'surface',
   configuracion: 'deep',
 };
 

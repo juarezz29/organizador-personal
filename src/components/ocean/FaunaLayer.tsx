@@ -37,11 +37,6 @@ const sceneFauna: Record<SectionId, Creature[]> = {
     { kind: 'turtle', top: '68%', delay: '-64s', duration: '86s', width: 'clamp(110px, 16vw, 225px)', reverse: true },
     { kind: 'fish', top: '28%', delay: '-42s', duration: '42s', width: 'clamp(125px, 19vw, 260px)' },
   ],
-  tareas: [
-    { kind: 'ray', top: '50%', delay: '-75s', duration: '85s', width: 'clamp(220px, 31vw, 420px)', reverse: true },
-    { kind: 'fish', top: '31%', delay: '-14s', duration: '38s', width: 'clamp(155px, 22vw, 295px)' },
-    { kind: 'turtle', top: '72%', delay: '-89s', duration: '94s', width: 'clamp(115px, 17vw, 230px)' },
-  ],
   habitos: [
     { kind: 'jellyfish', top: '40%', delay: '-26s', duration: '61s', width: 'clamp(94px, 14vw, 190px)' },
     { kind: 'jellyfish', top: '67%', delay: '-61s', duration: '76s', width: 'clamp(72px, 10vw, 142px)', reverse: true },
@@ -68,11 +63,6 @@ const sceneFauna: Record<SectionId, Creature[]> = {
     { kind: 'fish', top: '34%', delay: '-16s', duration: '38s', width: 'clamp(165px, 24vw, 325px)', reverse: true },
     { kind: 'turtle', top: '62%', delay: '-83s', duration: '91s', width: 'clamp(130px, 18vw, 245px)' },
     { kind: 'fish', top: '73%', delay: '-37s', duration: '42s', width: 'clamp(118px, 17vw, 228px)' },
-  ],
-  viajes: [
-    { kind: 'whale', top: '47%', delay: '-39s', duration: '112s', width: 'clamp(270px, 40vw, 560px)', reverse: true },
-    { kind: 'turtle', top: '70%', delay: '-101s', duration: '94s', width: 'clamp(112px, 16vw, 220px)' },
-    { kind: 'fish', top: '28%', delay: '-6s', duration: '38s', width: 'clamp(132px, 20vw, 275px)' },
   ],
   configuracion: [
     { kind: 'octopus', top: '53%', delay: '-118s', duration: '110s', width: 'clamp(150px, 22vw, 295px)' },

@@ -1,9 +1,45 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
-import { ArrowUpRight, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Flame, Pause, Pencil, Play, Plus, RotateCcw, Target, Trash2, X } from 'lucide-react';
+import type { CSSProperties, ReactNode } from 'react';
+import { ArrowUpRight, BellRing, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, CreditCard, Flame, House, Pause, Pencil, PiggyBank, Play, Plus, RotateCcw, Settings2, ShoppingCart, Target, Trash2, WalletCards, X } from 'lucide-react';
 import type { NavigationItem, SectionId } from '../data/navigation';
 
 type SectionViewProps = { section: NavigationItem; onNavigate: (section: SectionId) => void };
+
+type FinanceTableProps = {
+  title: string;
+  icon: ReactNode;
+  rows: FinanceRow[];
+  group: 'fixed' | 'variable' | 'debts';
+  onChange: (group: 'fixed' | 'variable' | 'debts', id: string, field: 'concept' | 'amount' | 'category', value: string) => void;
+  onAdd: (group: 'fixed' | 'variable' | 'debts') => void;
+  onRemove: (group: 'fixed' | 'variable' | 'debts', id: string) => void;
+};
+
+function FinanceTable({ title, icon, rows, group, onChange, onAdd, onRemove }: FinanceTableProps) {
+  return (
+    <details className="dashboard-panel finance-card finance-disclosure" open>
+      <summary className="finance-card-heading"><span className="finance-section-icon">{icon}</span><div><p className="eyebrow">PLANIFICACIÓN</p><h3>{title}</h3></div><ChevronLeft className="finance-disclosure-arrow" size={16} /></summary>
+      <div className="finance-table">
+        <div className="finance-table-head"><strong>Concepto</strong><strong>Categoría</strong><strong>Cantidad</strong><span /></div>
+        {rows.map((row) => (
+          <div className="finance-table-row" key={row.id}>
+            <input value={row.concept} onChange={(event) => onChange(group, row.id, 'concept', event.target.value)} aria-label={`${title}: concepto`} placeholder="Concepto" />
+            <select value={row.category ?? 'Fijos'} onChange={(event) => onChange(group, row.id, 'category', event.target.value)} aria-label={`${title}: categoría`}>
+              <option value="Fijos">Fijos</option>
+              <option value="Variables">Variables</option>
+              <option value="Deudas">Deudas</option>
+              <option value="Ahorro">Ahorro</option>
+              <option value="Otros">Otros</option>
+            </select>
+            <label><span>$</span><input type="number" min="0" step="0.01" value={row.amount} onChange={(event) => onChange(group, row.id, 'amount', event.target.value)} aria-label={`${title}: cantidad de ${row.concept || 'concepto'}`} placeholder="0.00" /></label>
+            <button type="button" onClick={() => onRemove(group, row.id)} aria-label={`Eliminar ${row.concept || 'concepto'}`}><Trash2 size={13} /></button>
+          </div>
+        ))}
+      </div>
+      <button type="button" className="finance-add-row" onClick={() => onAdd(group)}><Plus size={13} />Agregar concepto</button>
+    </details>
+  );
+}
 
 const defaultHabitDefinitions = [
   { id: 'read', name: 'Leer 10 páginas', icon: '▤', color: 'sage' },
@@ -17,8 +53,8 @@ const habitIcons = ['▤', '↔', '✦', '◔', '◊', '♥', '★', '☀', '●
 
 const dashboardCards = [
   { label: 'Mi calendario', hint: 'Tu tiempo, con otra perspectiva.' },
-  { label: 'Tareas', hint: 'Un paso claro bajo la superficie.' },
   { label: 'Hábitos', hint: 'Rituales que fluyen contigo.' },
+  { label: 'Finanzas', hint: 'Tus números, con otra perspectiva.' },
 ];
 
 const calendarColors = [
@@ -37,10 +73,188 @@ const defaultColorMeanings: Record<string, string> = {
   sage: 'Bienestar',
 };
 
+type FinanceRow = { id: string; concept: string; amount: string; category?: string };
+type FinanceState = { income: string; fixed: FinanceRow[]; variable: FinanceRow[]; debts: FinanceRow[]; savings: string; priorities: string[] };
+
+type ProjectGoal = { id: string; title: string; period: 'semana' | 'mes' | 'ano'; color: string; completed: boolean };
+type ProjectGroup = { id: string; title: string; color: string; goals: ProjectGoal[] };
+
+const defaultProjectGroups: ProjectGroup[] = [
+  { id: 'personal', title: 'Metas personales', color: '#78ddd5', goals: [
+    { id: 'p1', title: 'Leer 20 páginas', period: 'semana', color: '#78ddd5', completed: false },
+    { id: 'p2', title: 'Ordenar un espacio', period: 'mes', color: '#9d87dd', completed: false },
+  ] },
+  { id: 'work', title: 'Trabajo y estudios', color: '#9d87dd', goals: [
+    { id: 'p3', title: 'Terminar una materia', period: 'ano', color: '#d8879d', completed: false },
+  ] },
+  { id: 'health', title: 'Bienestar', color: '#d7ad78', goals: [
+    { id: 'p4', title: 'Moverme tres veces', period: 'semana', color: '#79ba91', completed: false },
+  ] },
+];
+
+const journalPrompts = [
+  { title: 'Cosas que te gustan', tone: 'blue' },
+  { title: 'Un día cotidiano', tone: 'blue' },
+  { title: 'Cosas que tienes que sanar', tone: 'blue' },
+  { title: 'Diario de gratitud', tone: 'sage' },
+  { title: 'Habla sobre ti', tone: 'sage' },
+  { title: 'Cosas en las que piensas', tone: 'violet' },
+  { title: 'Life goals', tone: 'violet' },
+  { title: 'Wishlist', tone: 'violet' },
+  { title: 'Cosas que amas de ti', tone: 'pink' },
+  { title: 'Reflexión tuya', tone: 'pink' },
+  { title: 'Tus frases favoritas', tone: 'peach' },
+  { title: 'Una persona especial', tone: 'peach' },
+  { title: 'Organiza tus horarios', tone: 'peach' },
+  { title: 'Resumen de tu semana', tone: 'peach' },
+  { title: 'Alguna fecha importante', tone: 'peach' },
+  { title: 'Registra un hábito', tone: 'pink' },
+  { title: 'Tus dudas', tone: 'pink' },
+  { title: 'TO DO', tone: 'pink' },
+  { title: '¿Cómo sería tu mejor versión?', tone: 'pink' },
+  { title: 'Escribe un poema', tone: 'pink' },
+  { title: 'Un dibujo random', tone: 'peach' },
+  { title: 'Scrapbook', tone: 'peach' },
+  { title: 'Decora con stickers', tone: 'peach' },
+  { title: 'Recetas de cocina', tone: 'peach' },
+  { title: 'Vision board', tone: 'peach' },
+  { title: 'Mejores recuerdos', tone: 'pink' },
+  { title: 'Series favoritas', tone: 'pink' },
+  { title: 'Crea tu closet ideal', tone: 'peach' },
+  { title: 'Cartas para ti', tone: 'pink' },
+  { title: 'Tu canción favorita', tone: 'pink' },
+];
+
+const defaultFinanceState: FinanceState = {
+  income: '',
+  fixed: [
+    { id: 'fixed-rent', concept: 'Renta / hipoteca', amount: '', category: 'Fijos' },
+    { id: 'fixed-services', concept: 'Servicios', amount: '', category: 'Fijos' },
+    { id: 'fixed-phone', concept: 'Internet / teléfono', amount: '', category: 'Fijos' },
+    { id: 'fixed-transport', concept: 'Transporte', amount: '', category: 'Fijos' },
+    { id: 'fixed-school', concept: 'Educación', amount: '', category: 'Fijos' },
+  ],
+  variable: [
+    { id: 'variable-food', concept: 'Comidas', amount: '', category: 'Variables' },
+    { id: 'variable-shopping', concept: 'Compras', amount: '', category: 'Variables' },
+    { id: 'variable-fun', concept: 'Entretenimiento', amount: '', category: 'Variables' },
+  ],
+  debts: [
+    { id: 'debt-card', concept: 'Tarjetas', amount: '', category: 'Deudas' },
+    { id: 'debt-loans', concept: 'Préstamos', amount: '', category: 'Deudas' },
+    { id: 'debt-pending', concept: 'Pagos pendientes', amount: '', category: 'Deudas' },
+  ],
+  savings: '',
+  priorities: ['', '', ''],
+};
+
+type HomeOverview = { label: string; value: string; hint: string };
+type HomeSettings = {
+  greeting: string;
+  greetingAccent: string;
+  description: string;
+  reminderLabel: string;
+  reminderTime: string;
+  overview: HomeOverview[];
+};
+
+const defaultHomeSettings: HomeSettings = {
+  greeting: 'Buen día',
+  greetingAccent: 'qué bueno verte',
+  description: 'Tu espacio está en calma. Aquí tienes el panorama de hoy.',
+  reminderLabel: 'Próximo recordatorio',
+  reminderTime: '10:30 am',
+  overview: [
+    { label: 'Eventos hoy', value: '3', hint: 'Próximo a las 9:30' },
+    { label: 'Hábitos pendientes', value: '1', hint: 'De 2 completados' },
+    { label: 'Finanzas', value: 'En orden', hint: 'Revisa tus gastos' },
+    { label: 'Pagos próximos', value: '2', hint: 'Electricidad en 3 días' },
+  ],
+};
+
 export function SectionView({ section, onNavigate }: SectionViewProps) {
   const Icon = section.icon;
   const isHome = section.id === 'inicio';
   const today = new Intl.DateTimeFormat('es-AR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+  const [homeSettings, setHomeSettings] = useState<HomeSettings>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ocean-flow-home-settings') ?? 'null');
+      return saved ? { ...defaultHomeSettings, ...saved, overview: saved.overview?.length === 4 ? saved.overview : defaultHomeSettings.overview } : defaultHomeSettings;
+    } catch {
+      return defaultHomeSettings;
+    }
+  });
+  const [homeDraft, setHomeDraft] = useState<HomeSettings>(homeSettings);
+  const [editingHome, setEditingHome] = useState(false);
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-home-settings', JSON.stringify(homeSettings));
+  }, [homeSettings]);
+  const [projectGroups, setProjectGroups] = useState<ProjectGroup[]>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ocean-flow-projects') ?? 'null');
+      return Array.isArray(saved) ? saved : defaultProjectGroups;
+    } catch {
+      return defaultProjectGroups;
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-projects', JSON.stringify(projectGroups));
+  }, [projectGroups]);
+  const [projectDraftTitle, setProjectDraftTitle] = useState('');
+  const [projectDraftPeriod, setProjectDraftPeriod] = useState<ProjectGoal['period']>('semana');
+  const [projectDraftColor, setProjectDraftColor] = useState('#78ddd5');
+  const [projectDraftGroup, setProjectDraftGroup] = useState(defaultProjectGroups[0].id);
+  const addProjectGoal = () => {
+    const title = projectDraftTitle.trim();
+    if (!title) return;
+    setProjectGroups((current) => current.map((group) => group.id === projectDraftGroup ? {
+      ...group,
+      goals: [...group.goals, { id: `project-${Date.now()}`, title, period: projectDraftPeriod, color: projectDraftColor, completed: false }],
+    } : group));
+    setProjectDraftTitle('');
+  };
+  const [journalEntries, setJournalEntries] = useState<Record<string, string>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ocean-flow-journal') ?? '{}') as Record<string, string>;
+    } catch {
+      return {};
+    }
+  });
+  const [selectedJournalPrompt, setSelectedJournalPrompt] = useState<number | null>(null);
+  const [journalDraft, setJournalDraft] = useState('');
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-journal', JSON.stringify(journalEntries));
+  }, [journalEntries]);
+  const openJournalPrompt = (index: number) => {
+    setSelectedJournalPrompt(index);
+    setJournalDraft(journalEntries[String(index)] ?? '');
+  };
+  const saveJournalPrompt = () => {
+    if (selectedJournalPrompt === null) return;
+    setJournalEntries((current) => ({ ...current, [String(selectedJournalPrompt)]: journalDraft }));
+    setSelectedJournalPrompt(null);
+  };
+  const mealDays = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+  const mealTimes = ['Desayuno', 'Almuerzo', 'Merienda', 'Cena'];
+  const [mealEntries, setMealEntries] = useState<Record<string, { text: string; image: string }>>(() => {
+    try {
+      return JSON.parse(localStorage.getItem('ocean-flow-meals') ?? '{}') as Record<string, { text: string; image: string }>;
+    } catch {
+      return {};
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-meals', JSON.stringify(mealEntries));
+  }, [mealEntries]);
+  const updateMeal = (key: string, field: 'text' | 'image', value: string) => {
+    setMealEntries((current) => ({ ...current, [key]: { text: current[key]?.text ?? '', image: current[key]?.image ?? '', [field]: value } }));
+  };
+  const uploadMealImage = (key: string, file?: File) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => updateMeal(key, 'image', String(reader.result ?? ''));
+    reader.readAsDataURL(file);
+  };
   const [tasks, setTasks] = useState([false, true, false]);
   const [habitDone, setHabitDone] = useState(true);
   const [habitDefinitions, setHabitDefinitions] = useState(() => {
@@ -86,6 +300,38 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
     setHabitDefinitions((current) => current.filter((habit) => habit.id !== habitId));
   };
   const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
+  const [finance, setFinance] = useState<FinanceState>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('ocean-flow-finances') ?? 'null');
+      return saved ? { ...defaultFinanceState, ...saved } : defaultFinanceState;
+    } catch {
+      return defaultFinanceState;
+    }
+  });
+  useEffect(() => {
+    localStorage.setItem('ocean-flow-finances', JSON.stringify(finance));
+  }, [finance]);
+  const financeAmount = (value: string) => Number(value.replace(/,/g, '.').replace(/[^0-9.-]/g, '')) || 0;
+  const financeTotal = [...finance.fixed, ...finance.variable, ...finance.debts].reduce((total, row) => total + financeAmount(row.amount), 0);
+  const financeAvailable = financeAmount(finance.income) - financeTotal - financeAmount(finance.savings);
+  const updateFinanceRow = (group: 'fixed' | 'variable' | 'debts', id: string, field: 'concept' | 'amount' | 'category', value: string) => {
+    setFinance((current) => ({ ...current, [group]: current[group].map((row) => row.id === id ? { ...row, [field]: value } : row) }));
+  };
+  const addFinanceRow = (group: 'fixed' | 'variable' | 'debts') => {
+    setFinance((current) => ({ ...current, [group]: [...current[group], { id: `${group}-${Date.now()}`, concept: '', amount: '' }] }));
+  };
+  const removeFinanceRow = (group: 'fixed' | 'variable' | 'debts', id: string) => {
+    setFinance((current) => ({ ...current, [group]: current[group].filter((row) => row.id !== id) }));
+  };
+  const fixedTotal = finance.fixed.reduce((total, row) => total + financeAmount(row.amount), 0);
+  const variableTotal = finance.variable.reduce((total, row) => total + financeAmount(row.amount), 0);
+  const debtsTotal = finance.debts.reduce((total, row) => total + financeAmount(row.amount), 0);
+  const savingsTotal = financeAmount(finance.savings);
+  const donutTotal = fixedTotal + variableTotal + debtsTotal + savingsTotal;
+  const donutFixed = donutTotal ? (fixedTotal / donutTotal) * 100 : 0;
+  const donutVariable = donutTotal ? (variableTotal / donutTotal) * 100 : 0;
+  const donutDebts = donutTotal ? (debtsTotal / donutTotal) * 100 : 0;
+  const donutSavings = donutTotal ? (savingsTotal / donutTotal) * 100 : 0;
   const [selectedCalendarDay, setSelectedCalendarDay] = useState<string | null>(null);
   const [draftCalendarNote, setDraftCalendarNote] = useState('');
   const [draftCalendarColor, setDraftCalendarColor] = useState('');
@@ -217,12 +463,15 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
         <section className="home-welcome">
           <div>
             <p className="home-date"><CalendarDays size={14} />{today}</p>
-            <h1>Buen día, <em>qué bueno verte</em></h1>
-            <p>Tu espacio está en calma. Aquí tienes el panorama de hoy.</p>
+            <h1>{homeSettings.greeting}, <em>{homeSettings.greetingAccent}</em></h1>
+            <p>{homeSettings.description}</p>
           </div>
-          <div className="next-nudge">
-            <div><span>Próximo recordatorio</span><strong>10:30 am</strong></div>
-            <BellRing size={20} />
+          <div className="home-welcome-actions">
+            <div className="next-nudge">
+              <div><span>{homeSettings.reminderLabel}</span><strong>{homeSettings.reminderTime}</strong></div>
+              <BellRing size={20} />
+            </div>
+            <button type="button" className="edit-home-button" onClick={() => { setHomeDraft(homeSettings); setEditingHome(true); }}><Settings2 size={15} />Editar inicio</button>
           </div>
         </section>
       ) : section.id === 'calendario' ? (
@@ -307,6 +556,73 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
               ))}
             </div>
           </article>
+        </section>
+      ) : section.id === 'finanzas' ? (
+        <section className="finance-workspace" aria-label="Organizador de finanzas">
+          <div className="finance-heading">
+            <div><p className="eyebrow">TU DINERO, MÁS CLARO</p><h2>Organiza tus finanzas</h2><p>Ingresa tus montos, registra tus gastos y observa cuánto queda disponible.</p></div>
+            <WalletCards size={27} />
+          </div>
+
+          <article className="finance-income dashboard-panel">
+            <span className="finance-section-icon"><WalletCards size={19} /></span>
+            <div><p className="eyebrow">INGRESO DEL MES</p><h3>Dinero que entra</h3></div>
+            <label><span>$</span><input type="number" min="0" step="0.01" value={finance.income} onChange={(event) => setFinance((current) => ({ ...current, income: event.target.value }))} placeholder="0.00" aria-label="Ingreso del mes" /></label>
+          </article>
+
+          <div className="finance-grid">
+            <FinanceTable title="Gastos fijos" icon={<House size={19} />} rows={finance.fixed} group="fixed" onChange={updateFinanceRow} onAdd={addFinanceRow} onRemove={removeFinanceRow} />
+            <FinanceTable title="Gastos variables" icon={<ShoppingCart size={19} />} rows={finance.variable} group="variable" onChange={updateFinanceRow} onAdd={addFinanceRow} onRemove={removeFinanceRow} />
+            <FinanceTable title="Deudas y compromisos" icon={<CreditCard size={19} />} rows={finance.debts} group="debts" onChange={updateFinanceRow} onAdd={addFinanceRow} onRemove={removeFinanceRow} />
+            <article className="dashboard-panel finance-card finance-savings">
+              <div className="finance-card-heading"><span className="finance-section-icon"><PiggyBank size={19} /></span><div><p className="eyebrow">PARA TU FUTURO</p><h3>Ahorro</h3></div></div>
+              <label className="finance-money-input"><span>$</span><input type="number" min="0" step="0.01" value={finance.savings} onChange={(event) => setFinance((current) => ({ ...current, savings: event.target.value }))} placeholder="0.00" aria-label="Monto de ahorro" /></label>
+              <p>Una pequeña cantidad, cuando se pueda. Tú decides cuánto guardar.</p>
+            </article>
+          </div>
+
+          <div className="finance-bottom-grid">
+            <article className="dashboard-panel finance-donut-card">
+              <div><p className="eyebrow">DISTRIBUCIÓN DEL MES</p><h3>Cómo se distribuye tu dinero</h3></div>
+              <div className="finance-donut-layout">
+                <div className="finance-donut">
+                  <svg viewBox="0 0 120 120" aria-label="Distribución de gastos">
+                    <circle className="finance-donut-track" cx="60" cy="60" r="46" />
+                    {[
+                      { value: donutFixed, offset: 0, color: '#78ddd5' },
+                      { value: donutVariable, offset: donutFixed, color: '#9d87dd' },
+                      { value: donutDebts, offset: donutFixed + donutVariable, color: '#d8879d' },
+                      { value: donutSavings, offset: donutFixed + donutVariable + donutDebts, color: '#d7ad78' },
+                    ].filter((segment) => segment.value > 0).map((segment) => (
+                      <circle
+                        key={segment.color}
+                        className="finance-donut-segment"
+                        cx="60"
+                        cy="60"
+                        r="46"
+                        pathLength={100}
+                        stroke={segment.color}
+                        strokeDasharray={`${segment.value} ${100 - segment.value}`}
+                        strokeDashoffset={-segment.offset}
+                      />
+                    ))}
+                  </svg>
+                  <div><strong>${financeTotal.toLocaleString('es-AR', { maximumFractionDigits: 0 })}</strong><span>Total gastado</span></div>
+                </div>
+                <div className="finance-donut-legend">
+                  <span><i className="fixed" />Fijos <b>${fixedTotal.toLocaleString('es-AR')}</b></span>
+                  <span><i className="variable" />Variables <b>${variableTotal.toLocaleString('es-AR')}</b></span>
+                  <span><i className="debts" />Deudas <b>${debtsTotal.toLocaleString('es-AR')}</b></span>
+                  <span><i className="savings" />Ahorro <b>${savingsTotal.toLocaleString('es-AR')}</b></span>
+                </div>
+              </div>
+            </article>
+            <article className="dashboard-panel finance-summary">
+              <div><p className="eyebrow">RESUMEN DEL MES</p><h3>Tu panorama financiero</h3></div>
+              <div><span>Total de gastos</span><strong>${financeTotal.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+              <div><span>Dinero disponible</span><strong className={financeAvailable < 0 ? 'negative' : ''}>${financeAvailable.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong></div>
+            </article>
+          </div>
         </section>
       ) : section.id === 'habitos' ? (
         <section className="habit-tracker-page" aria-label="Seguimiento de hábitos">
@@ -412,6 +728,111 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
             </article>
           </div>
         </section>
+      ) : section.id === 'proyectos' ? (
+        <section className="projects-workspace" aria-label="Organizador de proyectos y metas">
+          <div className="projects-heading">
+            <div><p className="eyebrow">TUS OBJETIVOS</p><h2>Organiza tus metas y proyectos</h2><p>Define qué quieres lograr esta semana, este mes o este año. Toca una meta para marcarla como completada.</p></div>
+            <Target size={28} />
+          </div>
+
+          <article className="dashboard-panel project-composer">
+            <div><p className="eyebrow">NUEVA META</p><h3>¿Qué quieres lograr?</h3></div>
+            <div className="project-composer-fields">
+              <input value={projectDraftTitle} onChange={(event) => setProjectDraftTitle(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') addProjectGoal(); }} placeholder="Ejemplo: terminar mi proyecto" aria-label="Nueva meta" />
+              <select value={projectDraftGroup} onChange={(event) => setProjectDraftGroup(event.target.value)} aria-label="Grupo de la meta">
+                {projectGroups.map((group) => <option key={group.id} value={group.id}>{group.title}</option>)}
+              </select>
+              <select value={projectDraftPeriod} onChange={(event) => setProjectDraftPeriod(event.target.value as ProjectGoal['period'])} aria-label="Periodo de la meta">
+                <option value="semana">Esta semana</option>
+                <option value="mes">Este mes</option>
+                <option value="ano">Este año</option>
+              </select>
+              <label className="project-color-control"><input type="color" value={projectDraftColor} onChange={(event) => setProjectDraftColor(event.target.value)} aria-label="Color de la meta" /><span style={{ backgroundColor: projectDraftColor }} /></label>
+              <button type="button" onClick={addProjectGoal}><Plus size={15} />Agregar meta</button>
+            </div>
+          </article>
+
+          <div className="project-period-filter" aria-label="Periodo de metas">
+            {(['semana', 'mes', 'ano'] as const).map((period) => <span key={period}>{period === 'semana' ? 'Semana' : period === 'mes' ? 'Mes' : 'Año'}</span>)}
+          </div>
+
+          <div className="projects-grid">
+            {projectGroups.map((group) => (
+              <article className="dashboard-panel project-group" key={group.id}>
+                <div className="project-group-heading">
+                  <label className="project-group-color"><input type="color" value={group.color} onChange={(event) => setProjectGroups((current) => current.map((item) => item.id === group.id ? { ...item, color: event.target.value } : item))} aria-label={`Color de ${group.title}`} /><span style={{ backgroundColor: group.color }} /></label>
+                  <input className="project-group-title" value={group.title} onChange={(event) => setProjectGroups((current) => current.map((item) => item.id === group.id ? { ...item, title: event.target.value } : item))} aria-label={`Nombre de ${group.title}`} />
+                  <button type="button" onClick={() => setProjectGroups((current) => current.filter((item) => item.id !== group.id))} aria-label={`Eliminar ${group.title}`}><Trash2 size={13} /></button>
+                </div>
+                <div className="project-goals">
+                  {group.goals.map((goal) => (
+                    <button type="button" key={goal.id} className={`project-goal${goal.completed ? ' completed' : ''}`} onClick={() => setProjectGroups((current) => current.map((item) => item.id === group.id ? { ...item, goals: item.goals.map((itemGoal) => itemGoal.id === goal.id ? { ...itemGoal, completed: !itemGoal.completed } : itemGoal) } : item))}>
+                      <span className="project-goal-dot" style={{ backgroundColor: goal.color }} />
+                      <span><strong>{goal.title}</strong><small>{goal.period === 'ano' ? 'Este año' : goal.period === 'mes' ? 'Este mes' : 'Esta semana'}</small></span>
+                      {goal.completed && <Check size={14} />}
+                    </button>
+                  ))}
+                  {group.goals.length === 0 && <p className="project-empty">Agrega una meta para comenzar.</p>}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : section.id === 'journal' ? (
+        <section className="journal-workspace" aria-label="30 días de journaling">
+          <div className="journal-heading"><p className="eyebrow">TU ESPACIO PARA ESCRIBIR</p><h1>30 días de <em>journaling</em></h1><p>Elige una idea, escribe con calma y guarda tu reflexión.</p></div>
+          <div className="journal-grid">
+            {journalPrompts.map((prompt, index) => (
+              <button type="button" key={prompt.title} className={`journal-prompt journal-tone-${prompt.tone}${journalEntries[String(index)]?.trim() ? ' has-entry' : ''}`} onClick={() => openJournalPrompt(index)}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <strong>{prompt.title}</strong>
+                {journalEntries[String(index)]?.trim() && <Check size={14} />}
+              </button>
+            ))}
+          </div>
+          <div className="journal-save-note">Guarda este espacio para cuando lo necesites.</div>
+          {selectedJournalPrompt !== null && (
+            <div className="calendar-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedJournalPrompt(null); }}>
+              <section className="journal-editor" role="dialog" aria-modal="true" aria-labelledby="journal-editor-title">
+                <div className="journal-editor-heading"><div><p className="eyebrow">DÍA {String(selectedJournalPrompt + 1).padStart(2, '0')}</p><h2 id="journal-editor-title">{journalPrompts[selectedJournalPrompt].title}</h2></div><button type="button" onClick={() => setSelectedJournalPrompt(null)} aria-label="Cerrar diario"><X size={18} /></button></div>
+                <textarea value={journalDraft} onChange={(event) => setJournalDraft(event.target.value)} placeholder="Escribe libremente..." autoFocus />
+                <div className="calendar-editor-actions"><button type="button" onClick={() => setSelectedJournalPrompt(null)}>Cancelar</button><button type="button" onClick={saveJournalPrompt}>Guardar reflexión</button></div>
+              </section>
+            </div>
+          )}
+        </section>
+      ) : section.id === 'comidas' ? (
+        <section className="meals-workspace" aria-label="Libro semanal de comidas">
+          <div className="meals-heading"><div><p className="eyebrow">TU MENÚ SEMANAL</p><h1>Comidas bajo la superficie</h1><p>Organiza desayuno, almuerzo, merienda y cena. También puedes guardar una foto de cada plato.</p></div><span>Libro de recetas y fotos</span></div>
+          <div className="meal-week-grid">
+            {mealDays.map((day) => (
+              <article className="dashboard-panel meal-day-card" key={day}>
+                <h2>{day}</h2>
+                {mealTimes.map((mealTime) => {
+                  const key = `${day}-${mealTime}`;
+                  const entry = mealEntries[key] ?? { text: '', image: '' };
+                  return (
+                    <div className="meal-slot" key={mealTime}>
+                      <div className="meal-slot-heading"><strong>{mealTime}</strong><label aria-label={`Subir foto de ${mealTime} del ${day}`}><Plus size={13} /><span>Foto</span><input type="file" accept="image/*" onChange={(event) => uploadMealImage(key, event.target.files?.[0])} /></label></div>
+                      {entry.image && <img className="meal-photo" src={entry.image} alt={`${mealTime} del ${day}`} />}
+                      <textarea value={entry.text} onChange={(event) => updateMeal(key, 'text', event.target.value)} placeholder="Escribe el plato, receta o notas..." aria-label={`${mealTime} del ${day}`} />
+                    </div>
+                  );
+                })}
+              </article>
+            ))}
+          </div>
+          <div className="meal-photo-book">
+            <div><p className="eyebrow">TU GALERÍA</p><h2>Libro de fotos de comidas</h2></div>
+            <div className="meal-photo-grid">
+              {mealDays.flatMap((day) => mealTimes.map((mealTime) => {
+                const entry = mealEntries[`${day}-${mealTime}`];
+                return entry?.image ? <figure key={`${day}-${mealTime}`}><img src={entry.image} alt={`${mealTime} del ${day}`} /><figcaption><strong>{mealTime}</strong><span>{day}</span></figcaption></figure> : null;
+              })).filter(Boolean)}
+              {!Object.values(mealEntries).some((entry) => entry.image) && <p className="meal-gallery-empty">Sube una foto en cualquier comida para crear tu libro visual.</p>}
+            </div>
+          </div>
+        </section>
       ) : (
         <section className="page-intro">
           <div className="intro-copy">
@@ -429,10 +850,9 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
           <div className="dashboard-overview">
             <p className="eyebrow">DE UN VISTAZO</p>
             <div className="overview-grid">
-              <article className="overview-card"><span>Eventos hoy</span><strong>3</strong><small>Próximo a las 9:30</small></article>
-              <article className="overview-card"><span>Tareas abiertas</span><strong>4</strong><small>1 vence hoy</small></article>
-              <article className="overview-card"><span>Hábitos hoy</span><strong>1</strong><small>De 2 completados</small></article>
-              <article className="overview-card"><span>Pagos próximos</span><strong>2</strong><small>Electricidad en 3 días</small></article>
+              {homeSettings.overview.map((item) => (
+                <article className="overview-card" key={item.label}><span>{item.label}</span><strong>{item.value}</strong><small>{item.hint}</small></article>
+              ))}
             </div>
           </div>
 
@@ -459,7 +879,7 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
               <article className="dashboard-panel quick-panel">
                 <div><p className="eyebrow">TU ESPACIO</p><h2>Explora a tu ritmo</h2></div>
                 <div className="quick-links">
-                  {dashboardCards.map((card, index) => <button type="button" key={card.label} onClick={() => onNavigate((['calendario', 'tareas', 'habitos'] as SectionId[])[index])}><span>{card.label}</span><ArrowUpRight size={15} /></button>)}
+                  {dashboardCards.map((card, index) => <button type="button" key={card.label} onClick={() => onNavigate((['calendario', 'habitos', 'finanzas'] as SectionId[])[index])}><span>{card.label}</span><ArrowUpRight size={15} /></button>)}
                 </div>
               </article>
             </div>
@@ -487,6 +907,32 @@ export function SectionView({ section, onNavigate }: SectionViewProps) {
           </div>
         </section>
       ) : null}
+
+      {editingHome && (
+        <div className="calendar-editor-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingHome(false); }}>
+          <section className="home-editor" role="dialog" aria-modal="true" aria-labelledby="home-editor-title">
+            <div className="home-editor-heading"><div><p className="eyebrow">PERSONALIZA TU INICIO</p><h2 id="home-editor-title">Lo primero que quieres ver</h2></div><button type="button" onClick={() => setEditingHome(false)} aria-label="Cerrar editor"><X size={18} /></button></div>
+            <div className="home-editor-fields">
+              <label>Saludo<input value={homeDraft.greeting} onChange={(event) => setHomeDraft((current) => ({ ...current, greeting: event.target.value }))} /></label>
+              <label>Texto destacado<input value={homeDraft.greetingAccent} onChange={(event) => setHomeDraft((current) => ({ ...current, greetingAccent: event.target.value }))} /></label>
+              <label className="wide">Descripción<textarea value={homeDraft.description} onChange={(event) => setHomeDraft((current) => ({ ...current, description: event.target.value }))} /></label>
+              <label>Etiqueta del recordatorio<input value={homeDraft.reminderLabel} onChange={(event) => setHomeDraft((current) => ({ ...current, reminderLabel: event.target.value }))} /></label>
+              <label>Hora del recordatorio<input value={homeDraft.reminderTime} onChange={(event) => setHomeDraft((current) => ({ ...current, reminderTime: event.target.value }))} /></label>
+            </div>
+            <div className="home-editor-overview">
+              <p className="eyebrow">TARJETAS DE RESUMEN</p>
+              {homeDraft.overview.map((item, index) => (
+                <div className="home-editor-overview-row" key={index}>
+                  <input value={item.label} onChange={(event) => setHomeDraft((current) => ({ ...current, overview: current.overview.map((card, cardIndex) => cardIndex === index ? { ...card, label: event.target.value } : card) }))} aria-label={`Nombre de resumen ${index + 1}`} />
+                  <input value={item.value} onChange={(event) => setHomeDraft((current) => ({ ...current, overview: current.overview.map((card, cardIndex) => cardIndex === index ? { ...card, value: event.target.value } : card) }))} aria-label={`Valor de resumen ${index + 1}`} />
+                  <input value={item.hint} onChange={(event) => setHomeDraft((current) => ({ ...current, overview: current.overview.map((card, cardIndex) => cardIndex === index ? { ...card, hint: event.target.value } : card) }))} aria-label={`Detalle de resumen ${index + 1}`} />
+                </div>
+              ))}
+            </div>
+            <div className="home-editor-actions"><button type="button" onClick={() => setEditingHome(false)}>Cancelar</button><button type="button" onClick={() => { setHomeSettings(homeDraft); setEditingHome(false); }}>Guardar inicio</button></div>
+          </section>
+        </div>
+      )}
     </>
   );
 }
